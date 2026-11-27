@@ -1,0 +1,17 @@
+{
+  "domain": "solshare",
+  "name": "Allume SolShare",
+  "codeowners": [
+    "@cnbleh"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "recorder"
+  ],
+  "documentation": "https://github.com/cnbleh/ha-solshare",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/cnbleh/ha-solshare/issues",
+  "requirements": [],
+  "version": "2.1.0"
+}

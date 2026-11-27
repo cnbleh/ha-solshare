@@ -1,0 +1,54 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to SolCentre",
+        "description": "Enter your SolCentre (solcentre.allumeenergy.com) credentials.",
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        }
+      },
+      "pick_property": {
+        "title": "Select Property",
+        "description": "Multiple properties found. Select the one to monitor.",
+        "data": {
+          "property_id": "Property"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate with SolCentre",
+        "description": "Your SolCentre password for {email} is no longer valid. Please enter the new password.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid email or password. Please check your SolCentre credentials.",
+      "cannot_connect": "Unable to connect to the Allume Energy API. Check your internet connection.",
+      "no_properties": "No properties found for this account.",
+      "unknown": "An unexpected error occurred. Check the Home Assistant logs."
+    },
+    "abort": {
+      "already_configured": "This SolShare property is already configured.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SolShare options",
+        "description": "Tune polling frequency and the first-time history backfill. Changes reload the integration.",
+        "data": {
+          "scan_interval": "Scan interval",
+          "backfill_days": "Backfill days"
+        },
+        "data_description": {
+          "scan_interval": "How often to poll the SolCentre API. It serves the current hour live, so 900 s (15 min) is the default.",
+          "backfill_days": "Days of history to load the first time (the API keeps about 90). After that the integration continues from the last stored hour."
+        }
+      }
+    }
+  }
+}
