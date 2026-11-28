@@ -6,6 +6,16 @@ no API key required, just your SolCentre email and password.
 
 ---
 
+## About SolShare
+
+[SolShare](https://allumeenergy.com/en-au/solshare) is an amazing Australian product from **Allume Energy**, a Melbourne company. It solves a problem that has kept apartment dwellers out of the solar boom for years: how do you share one rooftop solar system between lots of separately metered apartments?
+
+SolShare is smart hardware that sits between the building's solar system and each apartment's existing meter. It shares the solar between every apartment and the common areas, sending energy to where it's being used in real time, then balancing it out so everyone gets their fair share each month. Allume describes it as "a world-first, Australian-made technology". Its customers save **34% on their electricity bills on average**, and it's now connected to **more than 13,000 apartments worldwide**. If you live in a SolShare building, it's one of the best things that's happened to apartment living.
+
+> **This integration is unofficial.** It's a hobby project, not made, endorsed or supported by Allume Energy. It reads the same data you see in the SolCentre portal using your own login. For anything about your solar allocation, billing or the SolShare hardware, contact Allume directly; for problems with this integration, please open an issue here.
+
+---
+
 ## Features
 
 - **Restart-proof Energy Dashboard data** — hourly figures are written straight into Home Assistant's long-term statistics as *external statistics* (`solshare:<property>_*`), each dated to the hour it covers. Running totals always continue from the last stored hour, so restarts and reloads can't cause spikes or negative bars.
