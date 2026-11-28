@@ -21,6 +21,7 @@ Each poll:
      last RESYNC_DAYS instead, because the SolShare servers sometimes go offline
      for days and fill the gap in later. Older hours are never touched.
   3. On first run (no statistics yet) backfills up to `backfill_days` (API keeps ~90).
+  4. Reads the monthly allocation (fair-share) status for the allocation sensors.
 
 API requests always start on an exact clock hour: the SolCentre API buckets
 hourly windows from the `from` timestamp, so an unaligned `from` would return
@@ -124,6 +125,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     backfill_days = int(entry.options.get(CONF_BACKFILL_DAYS, DEFAULT_BACKFILL_DAYS))
 
     last_resync: datetime | None = None
+    last_allocation: dict = {}
 
     async def last_rows(stat_id: str) -> list[dict]:
         result = await get_instance(hass).async_add_executor_job(
@@ -155,7 +157,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return dict(sorted(out.items()))
 
     async def async_update_data() -> dict:
-        nonlocal last_resync
+        nonlocal last_resync, last_allocation
         now = dt_util.utcnow()
         hour_now = now.replace(minute=0, second=0, microsecond=0)
         resync = last_resync is None or (now - last_resync).total_seconds() >= RESYNC_INTERVAL_SECONDS
@@ -237,11 +239,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         current = snaps.get(hour_now)
         this_hour = {key: metric_value(current, key) for key in METRICS} if current else {}
 
+        # 5. Monthly allocation (fair-share) status. Best effort: if this call
+        #    fails, keep the last known value instead of failing the whole update.
+        try:
+            last_allocation = await client.get_allocation(property_id) or last_allocation
+        except SolShareAuthError as err:
+            raise ConfigEntryAuthFailed(f"SolShare auth rejected: {err}") from err
+        except SolShareApiError as err:
+            _LOGGER.debug("SolShare: allocation unavailable (%s); keeping last value", err)
+
         return {
             "today": today,
             "last_hour": last_hour,
             "last_hour_start": last_hour_start,
             "this_hour": this_hour,
+            "allocation": last_allocation,
             "updated": now,
         }
 

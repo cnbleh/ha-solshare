@@ -14,6 +14,7 @@ no API key required, just your SolCentre email and password.
 - **Self-correcting** — every poll re-writes the last 3 hours, and once a day (and at startup) the last 7 days, so data the SolShare servers publish late (they sometimes go offline for days) still reaches the dashboard.
 - **Derived Grid Import** — `Energy Demand − Solar Consumed`, for the Energy Dashboard's grid slot.
 - **Dashboard sensors** — today, this hour and last hour values, plus self-sufficiency and solar self-consumption percentages.
+- **Monthly allocation status** — SolShare shares solar in proportion to each apartment's load, then balances it over the month so everyone gets their allowance. New sensors show whether you're on track for your share this month.
 - **Reauth flow** — if your SolCentre password changes, HA prompts you to update it in place.
 - **Local brand images** — integration icon bundled in-repo (requires HA 2026.3+).
 
@@ -98,6 +99,12 @@ dashboards and automations — the Energy Dashboard uses the statistics describe
 | Solar self-consumption today | % | Share of your solar allocation you used (rather than exported) |
 | … (This Hour) | kWh | Solar delivered and demand so far in the current hour |
 | … (Last Hour) | kWh | Solar delivered / consumed / exported, demand and grid import for the last complete hour |
+| Allocation status | — | Your monthly fair-share status, e.g. "On track" (attributes: raw status, month, period) |
+| Allocation progress | % | How much of your expected share-to-date you've received |
+| Allocation availability | — | Whether solar can currently be allocated to you, e.g. "Available" (attribute: reason) |
+| Allocation updated | timestamp | When SolShare last updated the allocation |
+
+> The allocation values come from SolCentre's `/allocation` endpoint. So far only "On track / 100% / Available" has been observed. If you see other values (for example near the end of a month), please open an issue so the docs can describe them.
 
 ### Long-term statistics (for the Energy Dashboard)
 
@@ -183,6 +190,7 @@ If the credentials are still wrong, HA should now fire the reauth flow.
 
 ## Changelog
 
+- **2.2.0** — New monthly allocation (fair-share) sensors from the SolCentre `/allocation` endpoint: status, progress %, availability (+ reason) and last updated. Best effort: if that call fails, the energy data still updates.
 - **2.1.0** — Once a day (and at startup) re-write the last 7 days, so solar data the SolShare servers publish late after an outage is picked up.
 - **2.0.0** — Rewrite of the statistics handling. Energy Dashboard data is now written as external statistics (`solshare:<property>_*`), continuing from the last stored hour, so restarts no longer reset totals or re-import a shifted backfill (the cause of spikes and negative bars in 1.x). API requests are aligned to whole hours (the API buckets windows from `from`). Hours are dated at the hour they cover (reverts 1.3.1's shift, which put every bar an hour late). Polls every 15 min; backfills up to 90 days on first install; new today / this-hour / percentage sensors; old cumulative sensors removed.
 - **1.3.1** — Fix off-by-one hour in historical-statistics backfill: each imported hour was dated at its start, causing every Energy Dashboard bar to land one slot too early and silently dropping the most recent backfilled hour. Stats are now dated at the end of the hour they cover, matching HA's `sum_at_(M+1) - sum_at_M = consumption_during_M` convention.

@@ -13,5 +13,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/cnbleh/ha-solshare/issues",
   "requirements": [],
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

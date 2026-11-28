@@ -16,6 +16,7 @@ from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfMass
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, METRICS
 
@@ -43,6 +44,12 @@ async def async_setup_entry(
     entities.append(SolSharePercentSensor(coordinator, entry, "solar_self_consumption_today",
                                           "Solar self-consumption today", "solar_consumed", "solar_delivered",
                                           "mdi:solar-power-variant"))
+    entities += [
+        SolShareAllocationSensor(coordinator, entry, "status", "Allocation status", "mdi:scale-balance"),
+        SolShareAllocationSensor(coordinator, entry, "progress", "Allocation progress", "mdi:progress-check"),
+        SolShareAllocationSensor(coordinator, entry, "availability", "Allocation availability", "mdi:solar-power"),
+        SolShareAllocationSensor(coordinator, entry, "updated", "Allocation updated", "mdi:clock-check-outline"),
+    ]
     async_add_entities(entities)
 
 
@@ -116,3 +123,56 @@ class SolSharePercentSensor(_Base):
         if not den:
             return None
         return round(100 * (today.get(self._num) or 0) / den, 1)
+
+
+class SolShareAllocationSensor(_Base):
+    """Monthly allocation (fair-share) status from /allocation.
+
+    SolShare gives each apartment solar in proportion to its load, then balances
+    over the month so everyone gets their allowance. These sensors show where this
+    property stands for the current month.
+    """
+
+    def __init__(self, coordinator, entry: ConfigEntry, kind: str, name: str, icon: str) -> None:
+        super().__init__(coordinator, entry)
+        self._kind = kind
+        self._attr_unique_id = f"{entry.unique_id}_allocation_{kind}"
+        self._attr_name = name
+        self._attr_icon = icon
+        if kind == "progress":
+            self._attr_native_unit_of_measurement = PERCENTAGE
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+            self._attr_suggested_display_precision = 0
+        elif kind == "updated":
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def _alloc(self) -> dict:
+        return (self.coordinator.data or {}).get("allocation") or {}
+
+    @staticmethod
+    def _pretty(value):
+        return str(value).replace("_", " ").capitalize() if value not in (None, "") else None
+
+    @property
+    def native_value(self):
+        a = self._alloc
+        if self._kind == "status":
+            return self._pretty(a.get("status"))
+        if self._kind == "availability":
+            return self._pretty(a.get("availability"))
+        if self._kind == "progress":
+            return a.get("progressPercent")
+        if self._kind == "updated":
+            return dt_util.parse_datetime(a["observedAt"]) if a.get("observedAt") else None
+        return None
+
+    @property
+    def extra_state_attributes(self):
+        a = self._alloc
+        if self._kind == "status":
+            return {"raw_status": a.get("status"), "month": a.get("month"),
+                    "period_from": a.get("from"), "period_to": a.get("to"), "timezone": a.get("timezone")}
+        if self._kind == "availability":
+            return {"raw_availability": a.get("availability"), "reason": a.get("reason")}
+        return None

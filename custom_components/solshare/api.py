@@ -17,6 +17,14 @@ Confirmed endpoints:
               Returns: [{ "startAt", "endAt", "solarConsumed", "solarDelivered",
                           "solarExported", "energyDemand", "emissionReduced",
                           "emissionReducedUnit" }]
+
+  Allocation: GET /v2/properties/{property_id}/allocation
+              The monthly fair-share tracker. SolShare shares solar in proportion
+              to each apartment's load, then balances over the month so everyone
+              gets their allowance. Returns e.g.:
+              { "month": "2026-11", "timezone": "Australia/Sydney", "from", "to",
+                "availability": "available", "reason": null,
+                "status": "on_track", "progressPercent": 100, "observedAt" }
 """
 
 import logging
@@ -29,6 +37,7 @@ BASE_URL = "https://api.allumeenergy.com.au"
 LOGIN_ENDPOINT = "/v2/auth/customer-login"
 PROPERTIES_ENDPOINT = "/v2/consumers/me/properties"
 SNAPSHOTS_ENDPOINT = "/v2/properties/{property_id}/snapshots"
+ALLOCATION_ENDPOINT = "/v2/properties/{property_id}/allocation"
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 _MAX_ERROR_BODY = 200
@@ -156,3 +165,8 @@ class SolShareClient:
         if isinstance(result, list):
             return result
         return result.get("data", [])
+
+    async def get_allocation(self, property_id: int | str) -> dict:
+        """Return the property's monthly solar allocation (fair-share) status."""
+        result = await self._get(ALLOCATION_ENDPOINT.format(property_id=property_id))
+        return result if isinstance(result, dict) else {}
