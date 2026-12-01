@@ -158,6 +158,10 @@ class SolShareAllocationSensor(_Base):
     def native_value(self):
         a = self._alloc
         if self._kind == "status":
+            # Early in a month SolShare has no status yet (status, progress and observedAt
+            # are null, availability is "early"). Show the availability instead of Unknown.
+            if a.get("status") in (None, "") and a.get("availability") not in (None, "", "available"):
+                return self._pretty(a.get("availability"))
             return self._pretty(a.get("status"))
         if self._kind == "availability":
             return self._pretty(a.get("availability"))

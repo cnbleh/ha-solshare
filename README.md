@@ -109,12 +109,19 @@ dashboards and automations — the Energy Dashboard uses the statistics describe
 | Solar self-consumption today | % | Share of your solar allocation you used (rather than exported) |
 | … (This Hour) | kWh | Solar delivered and demand so far in the current hour |
 | … (Last Hour) | kWh | Solar delivered / consumed / exported, demand and grid import for the last complete hour |
-| Allocation status | — | Your monthly fair-share status, e.g. "On track" (attributes: raw status, month, period) |
+| Allocation status | — | Your monthly fair-share status, e.g. "On track". While SolShare has no status yet (start of a month) it shows the availability instead, e.g. "Early" (attributes: raw status, month, period) |
 | Allocation progress | % | How much of your expected share-to-date you've received |
 | Allocation availability | — | Whether solar can currently be allocated to you, e.g. "Available" (attribute: reason) |
 | Allocation updated | timestamp | When SolShare last updated the allocation |
 
-> The allocation values come from SolCentre's `/allocation` endpoint. So far only "On track / 100% / Available" has been observed. If you see other values (for example near the end of a month), please open an issue so the docs can describe them.
+> The allocation values come from SolCentre's `/allocation` endpoint. Values observed so far:
+>
+> | When | availability | status | progressPercent | observedAt |
+> |---|---|---|---|---|
+> | During the month | `available` | `on_track` | `100` | set |
+> | Start of a new month (seen from 00:12 on 1 Dec 2026) | `early` | `null` | `null` | `null` |
+>
+> While availability is `early`, Allocation progress and Allocation updated show as unknown, because SolShare hasn't produced a figure yet. If you see other values, please open an issue so the docs can describe them.
 
 ### Long-term statistics (for the Energy Dashboard)
 
@@ -200,6 +207,7 @@ If the credentials are still wrong, HA should now fire the reauth flow.
 
 ## Changelog
 
+- **2.2.1** — Start of month: SolShare returns availability `early` with no status or progress. Allocation status now shows "Early" instead of Unknown; documented the observed values.
 - **2.2.0** — New monthly allocation (fair-share) sensors from the SolCentre `/allocation` endpoint: status, progress %, availability (+ reason) and last updated. Best effort: if that call fails, the energy data still updates.
 - **2.1.0** — Once a day (and at startup) re-write the last 7 days, so solar data the SolShare servers publish late after an outage is picked up.
 - **2.0.0** — Rewrite of the statistics handling. Energy Dashboard data is now written as external statistics (`solshare:<property>_*`), continuing from the last stored hour, so restarts no longer reset totals or re-import a shifted backfill (the cause of spikes and negative bars in 1.x). API requests are aligned to whole hours (the API buckets windows from `from`). Hours are dated at the hour they cover (reverts 1.3.1's shift, which put every bar an hour late). Polls every 15 min; backfills up to 90 days on first install; new today / this-hour / percentage sensors; old cumulative sensors removed.
